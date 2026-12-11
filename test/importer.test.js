@@ -81,9 +81,8 @@ test('uses product codes exposed by a localized regional builder', () => {
   }
 });
 
-test('imports 30C and DLR using the product values of the regional filters', (t) => {
+test('imports DLR using the product value of the regional filter', (t) => {
   const filters = [
-    { value: 'celebration-product', labels: [{ textContent: 'Pokémon TCG: 30th  Celebration' }] },
     { value: 'ME06', labels: [{ textContent: 'Delta Reign ' }] }
   ];
   const oldDocument = global.document;
@@ -95,18 +94,13 @@ test('imports 30C and DLR using the product values of the regional filters', (t)
   global.document = { querySelectorAll: () => filters };
   global.location = { pathname: '/sg/deck-build/' };
 
-  const parsed = importer.parseDeckList('1 Celebration Card 30C 1\n2 Heracross DLR 001');
+  const parsed = importer.parseDeckList('2 Heracross DLR 001');
   assert.deepEqual(parsed.errors, []);
-  assert.deepEqual(parsed.cards.map((card) => card.productCode), ['celebration-product', 'ME06']);
+  assert.equal(parsed.cards[0].productCode, 'ME06');
 
-  const celebrationCard = { id: '101', name: 'Celebration Card' };
   const heracross = { id: '26880', name: 'Heracross' };
   assert.deepEqual(
-    importer.resolveCard(parsed.cards[0], [celebrationCard]),
-    { card: celebrationCard, warnings: [] }
-  );
-  assert.deepEqual(
-    importer.resolveCard(parsed.cards[1], [heracross, { id: '26881', name: 'Surskit' }]),
+    importer.resolveCard(parsed.cards[0], [heracross, { id: '26881', name: 'Surskit' }]),
     { card: heracross, warnings: [] }
   );
 
@@ -114,14 +108,29 @@ test('imports 30C and DLR using the product values of the regional filters', (t)
   assert.equal(importer.resolveProductCode('30C'), null);
 
   global.location.pathname = '/sg/deck-build/';
-  filters.shift();
-  assert.equal(importer.resolveProductCode('30C'), null);
-
   filters.push({ value: 'other-delta-product', labels: [{ textContent: 'Delta Reign' }] });
   assert.equal(importer.resolveProductCode('DLR'), null);
 
   filters.push({ value: 'dLr', labels: [] });
   assert.equal(importer.resolveProductCode('DLR'), 'dLr');
+});
+
+test('resolves 30C by collector number in a mixed catalog without a product filter', () => {
+  const parsed = importer.parseDeckList('1 Greninja ex 30C 021\n1 Greninja ex 30C 148\n1 Snorlax 30C 119');
+  assert.deepEqual(parsed.errors, []);
+  assert.deepEqual(parsed.cards.map((card) => card.productCode), ['30th', '30th', '30th']);
+
+  const catalog = [
+    { id: '26600', name: 'Greninja ex' },
+    { id: '26028', name: 'Snorlax' },
+    { id: '25930', name: 'Greninja ex' }
+  ];
+  assert.deepEqual(
+    parsed.cards.map((entry) => importer.resolveCard(entry, catalog).card.id),
+    ['25930', '26600', '26028']
+  );
+  assert.throws(() => importer.resolveCard(parsed.cards[0], catalog.slice(0, 2)), /could not verify/);
+  assert.throws(() => importer.resolveCard({ ...parsed.cards[0], collector: '159' }, catalog), /unsupported/);
 });
 
 test('supports only the international-English regional builders', () => {
