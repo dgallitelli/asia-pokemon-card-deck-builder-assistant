@@ -34,6 +34,12 @@ Energy: 11
 9 Darkness Energy MEE 7
 2 Prism Energy ASC 216`;
 
+const LOCALIZED_PRINTING_IDS = {
+  id: ['19667', '19767', '19799', '19840'],
+  tw: ['19927', '20007', '20036', '20075'],
+  hk: ['19629', '19709', '19738', '19777']
+};
+
 function decodeJsString(value) {
   return value
     .replace(/\\'/g, "'")
@@ -163,10 +169,29 @@ async function testLocale(locale) {
   console.log(`${locale}: PASS — 30C Greninja ex 021 and 148, Snorlax 119`);
 }
 
+async function testLocalizedLocale(locale) {
+  const session = new HttpSession(`https://asia.pokemon-card.com/${locale}/deck-build/`);
+  await session.start();
+
+  const deck = '2 Greninja ex 30C 021\n2 Snorlax 30C 119\n2 Greninja ex 30C 148\n54 Water Energy MEE 3';
+  const parsed = parseDeckList(deck, locale);
+  assert.deepEqual(parsed.errors, []);
+  assert.equal(parsed.cards.reduce((sum, card) => sum + card.count, 0), 60);
+  const catalog = await fetchCatalog(session, parsed.cards[0].productCode);
+  assert.deepEqual(
+    parsed.cards.map((entry) => resolveCard(entry, catalog, locale).card.id),
+    LOCALIZED_PRINTING_IDS[locale]
+  );
+  console.log(`${locale}: PASS — localized Greninja ex 021 and 148, Snorlax 119 and Water Energy`);
+}
+
 async function main() {
   const locales = process.argv.slice(2);
   assert.ok(locales.length, 'Pass one or more locale codes, for example: my ph');
-  for (const locale of locales) await testLocale(locale);
+  for (const locale of locales) {
+    if (Object.hasOwn(LOCALIZED_PRINTING_IDS, locale)) await testLocalizedLocale(locale);
+    else await testLocale(locale);
+  }
 }
 
 main().catch((error) => {

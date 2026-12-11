@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pokémon TCG Asia Deck Builder Assistant
 // @namespace    https://github.com/dgallitelli
-// @version      1.1.2
+// @version      1.2.0
 // @description  Import English Limitless/PTCGL text deck lists into supported Pokémon TCG Asia deck builders.
 // @author       Davide Gallitelli
 // @license      MIT
@@ -45,6 +45,103 @@
   });
 
   const INTERNATIONAL_ENGLISH_LOCALES = new Set(['sg', 'my', 'ph', 'hk-en']);
+  const LOCALIZED_CELEBRATION_PRODUCTS = new Map([
+    ['id', 'MA6'], ['tw', 'M6a'], ['hk', 'M6a']
+  ]);
+  // English 30C collector numbers mapped to official local printing IDs.
+  // The regional sets omit some cards and use their own collector numbers.
+  const LOCALIZED_CELEBRATION_PRINTINGS = {
+    1: { name: 'Exeggcute', id: 19647, tw: 19913, hk: 19615 },
+    2: { name: 'Alolan Exeggutor', id: 19648, tw: 19914, hk: 19616 },
+    3: { name: 'Volbeat', id: 19649, tw: 19915, hk: 19617 },
+    8: { name: 'Vivillon', id: 19654, tw: 19917, hk: 19619 },
+    12: { name: 'Ho-Oh', id: 19658, tw: 19919, hk: 19621 },
+    14: { name: 'Reshiram', id: 19660, tw: 19920, hk: 19622 },
+    15: { name: 'Fuecoco ex', id: 19661, tw: 19921, hk: 19623 },
+    16: { name: 'Slowpoke', id: 19662, tw: 19922, hk: 19624 },
+    17: { name: 'Lapras', id: 19663, tw: 19923, hk: 19625 },
+    18: { name: 'Articuno', id: 19664, tw: 19924, hk: 19626 },
+    20: { name: 'Palkia', id: 19666, tw: 19926, hk: 19628 },
+    21: { name: 'Greninja ex', id: 19667, tw: 19927, hk: 19629 },
+    53: { name: 'Pikachu ex', id: 19699, tw: 19959, hk: 19661 },
+    54: { name: 'Pikachu ex', id: 19700, tw: 19960, hk: 19662 },
+    55: { name: 'Zapdos', id: 19701, tw: 19961, hk: 19663 },
+    56: { name: 'Zekrom', id: 19702, tw: 19962, hk: 19664 },
+    60: { name: 'Toxtricity', id: 19705, tw: 19963, hk: 19665 },
+    61: { name: 'Morpeko', id: 19707, tw: 19964, hk: 19666 },
+    62: { name: 'Miraidon', id: 19708, tw: 19965, hk: 19667 },
+    63: { name: 'Mewtwo', id: 19709, tw: 19966, hk: 19668 },
+    64: { name: 'Mewtwo ex', id: 19711, tw: 19967, hk: 19669 },
+    65: { name: 'Mew', id: 19712, tw: 19968, hk: 19670 },
+    66: { name: 'Mew ex', id: 19714, tw: 19969, hk: 19671 },
+    69: { name: 'Espeon', id: 19717, tw: 19970, hk: 19672 },
+    71: { name: 'Sylveon ex', id: 19719, tw: 19971, hk: 19673 },
+    72: { name: 'Unown', id: 19720, tw: 19972, hk: 19674 },
+    73: { name: 'Drifloon', id: 19721, tw: 19973, hk: 19675 },
+    75: { name: 'Chandelure', id: 19723, tw: 19974, hk: 19676 },
+    76: { name: 'Xerneas', id: 19724, tw: 19975, hk: 19677 },
+    78: { name: 'Cosmog', id: 19726, tw: 19976, hk: 19678 },
+    80: { name: 'Lunala', id: 19728, tw: 19978, hk: 19680 },
+    81: { name: 'Gimmighoul', id: 19729, tw: 19979, hk: 19681 },
+    82: { name: 'Groudon', id: 19730, tw: 19980, hk: 19682 },
+    83: { name: 'Lucario', id: 19731, tw: 19981, hk: 19683 },
+    84: { name: 'Seismitoad', id: 19732, tw: 19982, hk: 19684 },
+    85: { name: 'Lycanroc', id: 19733, tw: 19983, hk: 19685 },
+    86: { name: 'Koraidon', id: 19734, tw: 19984, hk: 19686 },
+    87: { name: 'Nidoran♀', id: 19735, tw: 19985, hk: 19687 },
+    88: { name: 'Nidorina', id: 19736, tw: 19986, hk: 19688 },
+    89: { name: 'Alolan Meowth', id: 19737, tw: 19987, hk: 19689 },
+    90: { name: 'Gengar ex', id: 19738, tw: 19988, hk: 19690 },
+    91: { name: 'Umbreon', id: 19739, tw: 19989, hk: 19691 },
+    94: { name: 'Scraggy', id: 19742, tw: 19990, hk: 19692 },
+    100: { name: 'Yveltal', id: 19748, tw: 19991, hk: 19693 },
+    101: { name: 'Galarian Meowth', id: 19749, tw: 19992, hk: 19694 },
+    102: { name: 'Jirachi ex', id: 19750, tw: 19993, hk: 19695 },
+    103: { name: 'Dialga', id: 19751, tw: 19994, hk: 19696 },
+    104: { name: 'Ferrothorn', id: 19752, tw: 19995, hk: 19697 },
+    105: { name: 'Solgaleo', id: 19753, tw: 19996, hk: 19698 },
+    108: { name: 'Gholdengo', id: 19756, tw: 19999, hk: 19701 },
+    109: { name: 'Salamence ex', id: 19757, tw: 20000, hk: 19702 },
+    112: { name: 'Kommo-o', id: 19760, tw: 20003, hk: 19705 },
+    113: { name: 'Meowth', id: 19761, tw: 20004, hk: 19706 },
+    116: { name: 'Eevee', id: 19764, tw: 20006, hk: 19708 },
+    119: { name: 'Snorlax', id: 19767, tw: 20007, hk: 19709 },
+    120: { name: 'Igglybuff', id: 19768, tw: 20008, hk: 19710 },
+    122: { name: 'Hisuian Zorua', id: 19770, tw: 20010, hk: 19712 },
+    123: { name: 'Hisuian Zoroark', id: 19771, tw: 20011, hk: 19713 },
+    125: { name: 'Maushold', id: 19773, tw: 20012, hk: 19714 },
+    126: { name: 'Poké Pad', id: 19775, tw: 20014, hk: 19716 },
+    127: { name: 'Switch', id: 19776, tw: 20015, hk: 19717 },
+    129: { name: 'Alolan Exeggutor', id: 19777, tw: 20016, hk: 19718 },
+    130: { name: 'Moltres', id: 19778, tw: 20017, hk: 19719 },
+    131: { name: 'Lapras', id: 19780, tw: 20018, hk: 19720 },
+    132: { name: 'Articuno', id: 19781, tw: 20019, hk: 19721 },
+    133: { name: 'Zapdos', id: 19782, tw: 20020, hk: 19722 },
+    134: { name: 'Toxtricity', id: 19784, tw: 20021, hk: 19723 },
+    135: { name: 'Morpeko', id: 19785, tw: 20022, hk: 19724 },
+    136: { name: 'Drifloon', id: 19786, tw: 20023, hk: 19725 },
+    137: { name: 'Chandelure', id: 19787, tw: 20024, hk: 19726 },
+    138: { name: 'Lycanroc', id: 19788, tw: 20025, hk: 19727 },
+    139: { name: 'Alolan Meowth', id: 19790, tw: 20027, hk: 19729 },
+    140: { name: 'Scraggy', id: 19791, tw: 20028, hk: 19730 },
+    141: { name: 'Galarian Meowth', id: 19792, tw: 20029, hk: 19731 },
+    142: { name: 'Gholdengo', id: 19793, tw: 20030, hk: 19732 },
+    143: { name: 'Kommo-o', id: 19878, tw: 20206, hk: 19895 },
+    144: { name: 'Meowth', id: 19794, tw: 20031, hk: 19733 },
+    145: { name: 'Hisuian Zorua', id: 19796, tw: 20033, hk: 19735 },
+    146: { name: 'Maushold', id: 19797, tw: 20034, hk: 19736 },
+    148: { name: 'Greninja ex', id: 19799, tw: 20036, hk: 19738 },
+  };
+  const LOCALIZED_BASIC_ENERGY_IDS = {
+    grass: { id: 19838, tw: 20073, hk: 19775 },
+    fire: { id: 19839, tw: 20074, hk: 19776 },
+    water: { id: 19840, tw: 20075, hk: 19777 },
+    lightning: { id: 19841, tw: 20076, hk: 19778 },
+    psychic: { id: 19842, tw: 20077, hk: 19779 },
+    fighting: { id: 19843, tw: 20078, hk: 19780 },
+    darkness: { id: 19844, tw: 20079, hk: 19781 },
+    metal: { id: 19845, tw: 20080, hk: 19782 }
+  };
   const REGIONAL_PRODUCT_NAMES = new Map([
     ['DLR', /\bdelta reign\b/]
   ]);
@@ -117,7 +214,7 @@
   }
 
   function isSupportedLocale(locale = getLocale()) {
-    return INTERNATIONAL_ENGLISH_LOCALES.has(locale);
+    return INTERNATIONAL_ENGLISH_LOCALES.has(locale) || LOCALIZED_CELEBRATION_PRODUCTS.has(locale);
   }
 
   function unsupportedRegionMessage(locale = getLocale()) {
@@ -152,9 +249,12 @@
     return codes.size === 1 ? codes.values().next().value : null;
   }
 
-  function resolveProductCode(setCode) {
-    const locale = getLocale();
+  function resolveProductCode(setCode, locale = getLocale()) {
     const code = setCode.toUpperCase();
+    const localizedProduct = LOCALIZED_CELEBRATION_PRODUCTS.get(locale);
+    if (localizedProduct) {
+      return code === '30C' || BASIC_ENERGY_SET_CODES.has(code) ? localizedProduct : null;
+    }
     const nativeCodes = getNativeProductCodes();
     const direct = nativeCodes.get(code);
     if (direct) return direct;
@@ -176,7 +276,7 @@
     if (INTERNATIONAL_ENGLISH_LOCALES.has(locale)) {
       return `Detected region: ${region}. International Limitless set codes are supported.`;
     }
-    return `Detected region: ${region}. Use product codes from this region's official catalog; English set codes may not map to localized releases.`;
+    return `Detected region: ${region}. Import supports verified 30th Celebration (30C) printings and basic Energy.`;
   }
 
   function modalHtml() {
@@ -203,7 +303,7 @@
       <div id="ltt-modal">
         <h2 id="ltt-title">Limitless importer unavailable</h2>
         <p><strong>${unsupportedRegionMessage()}</strong></p>
-        <p>English Limitless/PTCGL lists are currently supported on the Singapore, Malaysia, Philippines, and Hong Kong English websites.</p>
+        <p>For international English catalog support, use the Singapore, Malaysia, Philippines, or Hong Kong English website.</p>
         <p><a href="https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues" target="_blank" rel="noopener noreferrer">View compatibility details on GitHub</a></p>
         <div id="ltt-actions">
           <button type="button" id="ltt-close" class="ltt-secondary">Continue to deck builder</button>
@@ -333,7 +433,7 @@
       .trim();
   }
 
-  function parseDeckList(raw) {
+  function parseDeckList(raw, locale = getLocale()) {
     const cards = [];
     const errors = [];
     const ignoredPatterns = [
@@ -356,12 +456,12 @@
       const name = match[2].trim();
       const setCode = match[3].toUpperCase();
       const collector = match[4].toUpperCase();
-      const productCode = resolveProductCode(setCode);
+      const productCode = resolveProductCode(setCode, locale);
 
       if (!Number.isInteger(count) || count < 1 || count > 60) {
         errors.push(`Line ${index + 1}: invalid quantity ${match[1]}`);
       } else if (!productCode) {
-        errors.push(`Line ${index + 1}: set code ${setCode} is not available for the ${getLocale()} catalog`);
+        errors.push(`Line ${index + 1}: set code ${setCode} is not available for the ${locale} catalog`);
       } else {
         cards.push({ count, name, setCode, productCode, collector, line: index + 1 });
       }
@@ -461,7 +561,27 @@
     return { card, warnings: [] };
   }
 
-  function resolveCard(entry, catalog) {
+  function resolveLocalizedCard(entry, catalog, locale) {
+    let id;
+    if (BASIC_ENERGY_SET_CODES.has(entry.setCode)) {
+      const energy = normalizeBasicEnergyName(entry.name);
+      id = LOCALIZED_BASIC_ENERGY_IDS[energy]?.[locale];
+    } else if (entry.setCode === '30C' && /^\d+$/.test(entry.collector)) {
+      const printing = LOCALIZED_CELEBRATION_PRINTINGS[Number(entry.collector)];
+      if (printing && normalizeName(printing.name) === normalizeName(entry.name)) {
+        id = printing[locale];
+      }
+    }
+
+    const card = catalog.find((candidate) => candidate.id === String(id));
+    if (!card) {
+      throw new Error(`Line ${entry.line}: no verified local printing for ${entry.name} ${entry.setCode} ${entry.collector} in ${REGION_NAMES[locale]}.`);
+    }
+    return { card, warnings: [] };
+  }
+
+  function resolveCard(entry, catalog, locale = getLocale()) {
+    if (LOCALIZED_CELEBRATION_PRODUCTS.has(locale)) return resolveLocalizedCard(entry, catalog, locale);
     if (entry.setCode === '30C') return resolveCelebrationCard(entry, catalog);
 
     const number = collectorNumber(entry.collector);

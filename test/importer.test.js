@@ -66,7 +66,7 @@ test('reports malformed and unsupported entries with their line numbers', () => 
 test('uses product codes exposed by a localized regional builder', () => {
   const oldDocument = global.document;
   const oldLocation = global.location;
-  global.location = { pathname: '/id/deck-build/' };
+  global.location = { pathname: '/th/deck-build/' };
   global.document = {
     querySelectorAll: () => [{ value: 'SV4s' }, { value: 'S12a' }]
   };
@@ -104,7 +104,7 @@ test('imports DLR using the product value of the regional filter', (t) => {
     { card: heracross, warnings: [] }
   );
 
-  global.location.pathname = '/id/deck-build/';
+  global.location.pathname = '/th/deck-build/';
   assert.equal(importer.resolveProductCode('30C'), null);
 
   global.location.pathname = '/sg/deck-build/';
@@ -133,13 +133,32 @@ test('resolves 30C by collector number in a mixed catalog without a product filt
   assert.throws(() => importer.resolveCard({ ...parsed.cards[0], collector: '159' }, catalog), /unsupported/);
 });
 
-test('supports only the international-English regional builders', () => {
-  for (const locale of ['sg', 'my', 'ph', 'hk-en']) {
+test('enables imports in the international-English and mapped localized builders', () => {
+  for (const locale of ['sg', 'my', 'ph', 'hk-en', 'id', 'tw', 'hk']) {
     assert.equal(importer.isSupportedLocale(locale), true, `${locale} should be supported`);
   }
-  for (const locale of ['th', 'id', 'tw', 'hk']) {
+  for (const locale of ['th', 'unknown']) {
     assert.equal(importer.isSupportedLocale(locale), false, `${locale} should be blocked`);
     assert.match(importer.unsupportedRegionMessage(locale), /localized card catalog/);
+  }
+});
+
+test('uses distinct local IDs for the two Greninja ex printings and matches basic Energy by type', () => {
+  const cases = [
+    { locale: 'id', product: 'MA6', ids: ['19667', '19799', '19840'] },
+    { locale: 'tw', product: 'M6a', ids: ['19927', '20036', '20075'] },
+    { locale: 'hk', product: 'M6a', ids: ['19629', '19738', '19777'] }
+  ];
+  for (const { locale, product, ids } of cases) {
+    const parsed = importer.parseDeckList('1 Greninja ex 30C 021\n2 Greninja ex 30C 148\n9 Water Energy MEE 1', locale);
+    assert.deepEqual(parsed.errors, []);
+    assert.deepEqual(parsed.cards.map((card) => card.productCode), [product, product, product]);
+    const catalog = ids.map((id) => ({ id })).reverse();
+    assert.deepEqual(parsed.cards.map((entry) => importer.resolveCard(entry, catalog, locale).card.id), ids);
+    assert.throws(() => importer.resolveCard(parsed.cards[0], catalog.slice(0, 2), locale), /no verified local printing/);
+    assert.throws(() => importer.resolveCard({ ...parsed.cards[0], name: 'Pikachu' }, catalog, locale), /no verified local printing/);
+    assert.throws(() => importer.resolveCard({ ...parsed.cards[0], collector: '050' }, catalog, locale), /no verified local printing/);
+    assert.match(importer.parseDeckList('1 Pikachu SVI 25', locale).errors[0], /set code SVI is not available/);
   }
 });
 
