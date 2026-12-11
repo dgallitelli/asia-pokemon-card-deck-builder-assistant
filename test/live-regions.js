@@ -152,6 +152,15 @@ async function testLocale(locale) {
   assert.equal(deckData.reduce((sum, card) => sum + Number(card.count), 0), 60);
 
   console.log(`${locale}: PASS — 60 cards, ${deckData.length} printings, ${productCodes.length} live catalogs, ${warnings.length} warnings`);
+
+  const anniversary = parseDeckList('1 Greninja ex 30C 021\n1 Snorlax 30C 119\n1 Greninja ex 30C 148');
+  assert.deepEqual(anniversary.errors, []);
+  const anniversaryCatalog = await fetchCatalog(session, anniversary.cards[0].productCode);
+  assert.deepEqual(
+    anniversary.cards.map((entry) => resolveCard(entry, anniversaryCatalog).card.id),
+    ['25930', '26028', '26600']
+  );
+  console.log(`${locale}: PASS — 30C Greninja ex 021 and 148, Snorlax 119`);
 }
 
 async function main() {

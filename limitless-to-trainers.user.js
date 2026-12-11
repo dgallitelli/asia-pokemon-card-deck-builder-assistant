@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pokémon TCG Asia Deck Builder Assistant
 // @namespace    https://github.com/dgallitelli
-// @version      1.1.1
+// @version      1.1.2
 // @description  Import English Limitless/PTCGL text deck lists into supported Pokémon TCG Asia deck builders.
 // @author       Davide Gallitelli
 // @license      MIT
@@ -39,14 +39,13 @@
     SVP: 'SVP',
 
     MEG: 'ME01', PFL: 'ME02', ASC: 'ME2.5', POR: 'ME03',
-    CRI: 'ME04', PBL: 'ME05', MEP: 'MEP',
+    CRI: 'ME04', PBL: 'ME05', MEP: 'MEP', '30C': '30th',
 
     SVE: 'Basic Energy SV', MEE: 'Basic Energy ME'
   });
 
   const INTERNATIONAL_ENGLISH_LOCALES = new Set(['sg', 'my', 'ph', 'hk-en']);
   const REGIONAL_PRODUCT_NAMES = new Map([
-    ['30C', /\b30th celebration\b/],
     ['DLR', /\bdelta reign\b/]
   ]);
   const BASIC_ENERGY_SET_CODES = new Set(['SVE', 'MEE']);
@@ -446,7 +445,25 @@
     return match ? Number(match[1]) : NaN;
   }
 
+  function resolveCelebrationCard(entry, catalog) {
+    const number = Number(entry.collector);
+    if (!/^\d+$/.test(entry.collector) || number < 1 || number > 158) {
+      throw new Error(`Line ${entry.line}: unsupported 30C collector number ${entry.collector}`);
+    }
+
+    // The 30th product mixes reprints and numbered cards in display order.
+    // The official IDs are consecutive within 001–128 and 129–158.
+    const id = number <= 128 ? 25910 + (number - 1) : 26581 + (number - 129);
+    const card = catalog.find((candidate) => candidate.id === String(id));
+    if (!card || normalizeName(card.name) !== normalizeName(entry.name)) {
+      throw new Error(`Line ${entry.line}: could not verify ${entry.name} 30C ${entry.collector} in the official catalog`);
+    }
+    return { card, warnings: [] };
+  }
+
   function resolveCard(entry, catalog) {
+    if (entry.setCode === '30C') return resolveCelebrationCard(entry, catalog);
+
     const number = collectorNumber(entry.collector);
     const exactNameMatches = catalog.filter((card) => normalizeName(card.name) === normalizeName(entry.name));
     const warnings = [];
