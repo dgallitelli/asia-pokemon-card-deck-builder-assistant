@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pokémon TCG Asia Deck Builder Assistant
 // @namespace    https://github.com/dgallitelli
-// @version      1.1.0
+// @version      1.1.1
 // @description  Import English Limitless/PTCGL text deck lists into supported Pokémon TCG Asia deck builders.
 // @author       Davide Gallitelli
 // @license      MIT
@@ -45,6 +45,10 @@
   });
 
   const INTERNATIONAL_ENGLISH_LOCALES = new Set(['sg', 'my', 'ph', 'hk-en']);
+  const REGIONAL_PRODUCT_NAMES = new Map([
+    ['30C', /\b30th celebration\b/],
+    ['DLR', /\bdelta reign\b/]
+  ]);
   const BASIC_ENERGY_SET_CODES = new Set(['SVE', 'MEE']);
   const REGION_NAMES = Object.freeze({
     sg: 'Singapore', my: 'Malaysia', ph: 'Philippines', 'hk-en': 'Hong Kong (English)',
@@ -133,14 +137,31 @@
     );
   }
 
+  function resolveRegionalProductCode(setCode) {
+    const productName = REGIONAL_PRODUCT_NAMES.get(setCode);
+    if (!productName || typeof document === 'undefined') return null;
+
+    // Read the submitted value from the region's product filter. Product names
+    // can include a series prefix, so match the expansion name within the label.
+    const codes = new Set();
+    for (const input of document.querySelectorAll('.checkProduct')) {
+      const code = String(input.value || '').trim();
+      if (code && [...(input.labels || [])].some((label) => productName.test(normalizeName(label.textContent)))) {
+        codes.add(code);
+      }
+    }
+    return codes.size === 1 ? codes.values().next().value : null;
+  }
+
   function resolveProductCode(setCode) {
     const locale = getLocale();
+    const code = setCode.toUpperCase();
     const nativeCodes = getNativeProductCodes();
-    const direct = nativeCodes.get(setCode.toUpperCase());
+    const direct = nativeCodes.get(code);
     if (direct) return direct;
 
-    const mapped = SET_CODES[setCode.toUpperCase()];
-    if (!mapped) return null;
+    const mapped = SET_CODES[code];
+    if (!mapped) return isSupportedLocale(locale) ? resolveRegionalProductCode(code) : null;
     const mappedNative = nativeCodes.get(mapped.toUpperCase());
     if (mappedNative) return mappedNative;
 
