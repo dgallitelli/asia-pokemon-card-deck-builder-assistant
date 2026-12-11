@@ -83,16 +83,27 @@ Energy: 2
 - Keeps the official **Check Format** and **Issue Deck Code** workflow.
 - Uses only same-origin requests to `asia.pokemon-card.com`; no tracking or third-party API.
 
+### 30th Celebration and Delta Reign
+
+Version 1.1.2 supports both expansions in the four English regional catalogs.
+
+| Expansion | Limitless code | Official catalog code |
+| --- | --- | --- |
+| 30th Celebration | `30C` | `30th` |
+| Delta Reign | `DLR` | `ME06` |
+
+The deck builder accepts `30th` even when its product filter is hidden. The importer uses the official card IDs for the numbered `30C` printings `001–158`, so entries like `Greninja ex 30C 021` and `Greninja ex 30C 148` select their respective printings.
+
 ## Region test status
 
-The Singapore result is a manual in-browser test. Malaysia and the Philippines are checked by the [live region workflow](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/actions/workflows/live-region-tests.yml), which loads the current official regional catalogs and resolves the complete 60-card fixture. An automated catalog-resolution check is not presented as equivalent to a visual browser test.
+The automated checks resolve a complete 60-card fixture and representative `30C` printings against the official catalogs. A separate live check resolved `Heracross DLR 001` in all four English regions. The GitHub Actions workflow checks Malaysia and the Philippines. [Live region workflow](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/actions/workflows/live-region-tests.yml)
 
 | Region | URL code | Catalog mode | Last tested | Result |
 | --- | --- | --- | --- | --- |
-| Singapore | `sg` | International English | 4 September 2026 | ✅ Manual 60-card browser import |
-| Malaysia | `my` | International English | 4 September 2026 | ✅ Automated live 60-card resolution |
-| Philippines | `ph` | International English | 4 September 2026 | ✅ Automated live 60-card resolution |
-| Hong Kong (English) | `hk-en` | International English | 4 September 2026 | ✅ Quick manual import test |
+| Singapore | `sg` | International English | 11 December 2026 | ✅ Automated live resolution. Manual 60-card browser import on 4 September 2026. |
+| Malaysia | `my` | International English | 11 December 2026 | ✅ Automated live resolution |
+| Philippines | `ph` | International English | 11 December 2026 | ✅ Automated live resolution |
+| Hong Kong (English) | `hk-en` | International English | 11 December 2026 | ✅ Automated live resolution. Quick manual import test on 4 September 2026. |
 | Hong Kong | `hk` | Localized/native products | 4 September 2026 | ❌ English set codes unsupported ([#2](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues/2)) |
 | Taiwan | `tw` | Localized/native products | 4 September 2026 | ❌ English set codes unsupported ([#2](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues/2)) |
 | Thailand | `th` | Localized/native products | 4 September 2026 | ❌ English set codes cannot be resolved ([#1](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues/1)) |
@@ -115,7 +126,7 @@ npm test
 npm run check
 ```
 
-The unit suite includes the complete 60-card deck used for the first Singapore test and checks localized product-code detection. The separate live workflow verifies Malaysia and the Philippines against their current official catalogs. It deliberately stops before the website's **Check Format** endpoint because that separate feature depends on browser-managed editor state.
+The unit suite includes the complete 60-card deck used for the first Singapore test and checks localized product-code detection and expansion mappings. The live checks require Node.js 22 or newer and verify both the 60-card fixture and representative `30C` printings. Run them with `node test/live-regions.js sg my ph hk-en`. The site's **Check Format** feature requires a separate browser test because it depends on the editor state.
 
 Contributions are welcome. When adding a set alias, map the Limitless code to the exact product value used by the official English Asia builder and include a test.
 
