@@ -133,14 +133,52 @@ test('resolves 30C by collector number in a mixed catalog without a product filt
   assert.throws(() => importer.resolveCard({ ...parsed.cards[0], collector: '159' }, catalog), /unsupported/);
 });
 
-test('enables imports in the international-English and mapped localized builders', () => {
-  for (const locale of ['sg', 'my', 'ph', 'hk-en', 'id', 'tw', 'hk']) {
+test('enables imports in the supported Asia and Japanese builders', () => {
+  for (const locale of ['sg', 'my', 'ph', 'hk-en', 'id', 'tw', 'hk', 'jp']) {
     assert.equal(importer.isSupportedLocale(locale), true, `${locale} should be supported`);
   }
   for (const locale of ['th', 'unknown']) {
     assert.equal(importer.isSupportedLocale(locale), false, `${locale} should be blocked`);
     assert.match(importer.unsupportedRegionMessage(locale), /localized card catalog/);
   }
+});
+
+test('resolves Japanese printings by exact set and collector number, including basic Energy', async () => {
+  const deck = '1 メガルカリオZex M7 057\n1 メガルカリオZex M7 57\n15 基本鋼エネルギー M6a M';
+  const parsed = importer.parseDeckList(deck, 'jp');
+  assert.deepEqual(parsed.errors, []);
+  assert.match(importer.parseDeckList('1 基本鋼エネルギー M6a G', 'jp').errors[0], /cannot parse/);
+  assert.match(importer.parseDeckList('1 基本鋼エネルギー M6a M', 'sg').errors[0], /cannot parse/);
+
+  const details = {
+    50950: { blockCode: 'M7', collectionCode: '079/078', cardName: 'メガルカリオZex', cardCategory: '1' },
+    50912: { blockCode: 'M7', collectionCode: '057/078', cardName: 'メガルカリオZex', cardCategory: '1' },
+    50752: { blockCode: 'M6a', collectionCode: '', cardName: '基本鋼エネルギー', cardCategory: '3' }
+  };
+  const calls = [];
+  async function catalog(path, parameters) {
+    calls.push([path, parameters]);
+    if (path === 'deckThumbsImage.php') {
+      return { result: 1, cardID: parameters.cardID, ...details[parameters.cardID] };
+    }
+    const ids = parameters.keyword === '基本鋼エネルギー'
+      ? [50752]
+      : parameters.page === 1 ? [50950] : [50912];
+    return {
+      result: 1, maxPage: ids[0] === 50752 ? 1 : 2,
+      cardList: ids.map((id) => ({
+        cardID: String(id),
+        cardNameAltText: details[id].cardName,
+        cardThumbFile: `/assets/images/card_images/large/${details[id].blockCode}/card.jpg`
+      }))
+    };
+  }
+
+  const result = await importer.resolveJapaneseDeck(parsed.cards, catalog);
+  assert.deepEqual(result.cards.map(({ id, count }) => [id, count]), [['50912', 2], ['50752', 15]]);
+  assert.equal(calls.length, 6);
+  await assert.rejects(importer.resolveJapaneseDeck([{ ...parsed.cards[0], collector: '999' }], catalog),
+    /Line 1: no verified Japanese printing/);
 });
 
 test('uses distinct local IDs for the two Greninja ex printings and matches basic Energy by type', () => {

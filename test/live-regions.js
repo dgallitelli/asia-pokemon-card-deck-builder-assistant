@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { parseDeckList, resolveCard } = require('../limitless-to-trainers.user.js');
+const { parseDeckList, resolveCard, resolveJapaneseDeck } = require('../limitless-to-trainers.user.js');
 
 const SAMPLE_DECK = `Pokémon: 15
 3 Mega Darkrai ex PBL 48
@@ -33,6 +33,38 @@ Trainer: 34
 Energy: 11
 9 Darkness Energy MEE 7
 2 Prism Energy ASC 216`;
+
+// Limitless's Japanese clipboard export for City League deck 80593.
+const JAPANESE_SAMPLE_DECK = `Pokémon: 20
+4 ダンバル SV8a 106
+4 メタング SV8a 107
+1 メタグロス M4 59
+2 リオル SVM 64
+2 メガルカリオZex M7 57
+2 モグリュー M5 44
+2 メガドリュウズex M5 63
+2 ゲノセクトex M2a 119
+1 シェイミ M2a 12
+
+Trainer: 25
+4 ロケット団のラムダ M2a 179
+3 ボスの指令 SV4a 181
+2 ジャッジマン SV9a 62
+2 ミツルの思いやり M1S 60
+1 タケシのスカウト SV9 96
+1 からておうの稽古 MC 704
+4 ロケット団のレシーバー M2a 160
+1 なかよしポフィン M2a 153
+1 エネルギーリサイクル M2a 147
+1 ツールスクラッパー M2a 151
+1 夜のタンカ M2a 159
+1 プレシャスキャリー MC 658
+1 ふうせん M2a 165
+1 グラビティーマウンテン M2a 183
+1 ファイトアリーナ M7 78
+
+Energy: 15
+15 基本鋼エネルギー M6a M`;
 
 const LOCALIZED_PRINTING_IDS = {
   id: ['19667', '19767', '19799', '19840'],
@@ -185,11 +217,31 @@ async function testLocalizedLocale(locale) {
   console.log(`${locale}: PASS — localized Greninja ex 021 and 148, Snorlax 119 and Water Energy`);
 }
 
+async function testJapan() {
+  const parsed = parseDeckList(JAPANESE_SAMPLE_DECK, 'jp');
+  assert.deepEqual(parsed.errors, []);
+  const result = await resolveJapaneseDeck(parsed.cards, async (path, parameters) => {
+    const url = `https://www.pokemon-card.com/deck/${path}?${new URLSearchParams(parameters)}`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    assert.ok(response.ok, `${url} returned HTTP ${response.status}`);
+    return response.json();
+  });
+  assert.equal(result.cards.length, 25);
+  assert.equal(result.cards.reduce((sum, card) => sum + card.count, 0), 60);
+  assert.deepEqual(
+    result.cards.filter((card) => card.setCode === 'M7').map(({ id, count }) => [id, count]),
+    [['50912', 2], ['50933', 1]]
+  );
+  assert.equal(result.cards.find(({ id }) => id === '50752').count, 15);
+  console.log('jp: PASS — 60 cards, both M7 printings and basic Metal Energy');
+}
+
 async function main() {
   const locales = process.argv.slice(2);
   assert.ok(locales.length, 'Pass one or more locale codes, for example: my ph');
   for (const locale of locales) {
-    if (Object.hasOwn(LOCALIZED_PRINTING_IDS, locale)) await testLocalizedLocale(locale);
+    if (locale === 'jp') await testJapan();
+    else if (Object.hasOwn(LOCALIZED_PRINTING_IDS, locale)) await testLocalizedLocale(locale);
     else await testLocale(locale);
   }
 }
