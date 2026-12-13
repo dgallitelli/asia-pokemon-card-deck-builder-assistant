@@ -1,145 +1,81 @@
 # Pokémon TCG Asia Deck Builder Assistant
 
-A dependency-free userscript that adds one-click Limitless/PTCGL deck-list importing to the official [Pokémon TCG Asia Deck Construction Tool](https://asia.pokemon-card.com/).
+Paste a Limitless deck list into the official Pokémon TCG deck builder for your region. The assistant looks up the printings and fills the editor with the right quantities. It supports Japanese Limitless lists in Japan and English Limitless lists or compatible Pokémon TCG Live exports in the supported Asia catalogs.
 
-Paste a complete deck list, let the assistant resolve each printing against the official regional catalog, review the card images, and continue with the website's normal format check and deck-code flow. The importer supports English catalogs in Singapore, Malaysia, the Philippines, and Hong Kong. It also supports selected 30th Celebration printings and basic Energy in Indonesia, Taiwan, and Hong Kong (Chinese).
+**[Install the userscript](https://raw.githubusercontent.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/main/limitless-to-trainers.user.js)** · [Find your regional builder](#supported-regions) · [See how to import](#import-a-deck)
 
-> [!TIP]
-> **Found this project useful?**
->
-> - ⭐ [Star the repository](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant) to help others discover it.
-> - 🐛 Found a problem or have a feature request? [Open an issue](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues/new).
-> - ☕ Want to support continued development? [Buy me a coffee via PayPal](https://www.paypal.me/DGallit).
+## Get started
 
-## What it looks like
+1. Install [Tampermonkey](https://www.tampermonkey.net/) in your desktop browser.
+2. In Chrome, open `chrome://extensions`, find Tampermonkey, and turn on **Allow user scripts** in **Details**. If the option is unavailable, check that **Developer mode** is enabled.
+3. Open the [userscript installation page](https://raw.githubusercontent.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/main/limitless-to-trainers.user.js) and select **Install** in Tampermonkey.
+4. Open or reload your regional builder. Look for the **Limitless importer** bar above the editor.
 
-The userscript adds an importer toolbar above the official deck builder:
+## Import a deck
 
-![Limitless importer toolbar in the Pokémon TCG Asia Deck Construction Tool](assets/importer-toolbar.jpg)
+1. In Limitless, open a deck and copy its text. In the deck builder, use **Share → Copy as Text**. On a deck list page, use **Copy to Clipboard**. For Japan, select **Japanese** before copying.
+2. In the official builder, select **Import deck**, paste the list, and choose **Resolve and import**.
+3. Review the cards and any warnings. Use **Check Format** and **Issue Deck Code** on the Asia sites. In Japan, use **レギュレーションチェック** to check the deck before registering it.
 
-Selecting **Import deck** opens the paste-and-resolve dialog. This example was captured on the Singapore website:
+Each card line includes the quantity, name, set code, and collector number. For example, `2 Greninja ex 30C 021` adds two copies of that printing in a compatible Asia catalog. In Japan, `2 メガルカリオZex M7 57` adds two copies of the `057/078` Aura Seeker printing.
 
-![A complete Limitless deck list pasted into the import dialog](assets/import-dialog.jpg)
+![Limitless import dialog with a deck list ready to resolve](assets/import-dialog.jpg)
 
-After resolution, the official builder contains all 60 cards and remains ready for **Check Format** and **Issue Deck Code**:
+<details>
+<summary>See the importer toolbar and an imported deck</summary>
 
-![A 60-card deck imported into the Pokémon TCG Asia Deck Construction Tool](assets/imported-deck.jpg)
+![Limitless importer toolbar above the official deck builder](assets/importer-toolbar.jpg)
 
-## Installation
+![A complete 60-card deck in the Singapore builder after import](assets/imported-deck.jpg)
 
-### 1. Install Tampermonkey
+</details>
 
-Install [Tampermonkey](https://www.tampermonkey.net/) for Chrome, Edge, Firefox, Safari, or another supported browser. The instructions below use Chrome.
+## Supported regions
 
-### 2. Allow user scripts in Chrome
+| Official deck builder | Deck list support |
+| --- | --- |
+| [Japan](https://www.pokemon-card.com/deck/deck.html) | Japanese Limitless lists, including M7 (Aura Seeker) |
+| [Singapore](https://asia.pokemon-card.com/sg/deck-build/) | English lists |
+| [Malaysia](https://asia.pokemon-card.com/my/deck-build/) | English lists |
+| [Philippines](https://asia.pokemon-card.com/ph/deck-build/) | English lists |
+| [Hong Kong (English)](https://asia.pokemon-card.com/hk-en/deck-build/) | English lists |
+| [Indonesia](https://asia.pokemon-card.com/id/deck-build/) | 80 mapped 30th Celebration printings and Basic Energy |
+| [Taiwan](https://asia.pokemon-card.com/tw/deck-build/) | 80 mapped 30th Celebration printings and Basic Energy |
+| [Hong Kong (Chinese)](https://asia.pokemon-card.com/hk/deck-build/) | 80 mapped 30th Celebration printings and Basic Energy |
+| [Thailand](https://asia.pokemon-card.com/th/deck-build/) | Import unavailable. Dismiss the notice to use the official builder. |
 
-Chrome may install Tampermonkey while still preventing userscripts from running.
+The English catalogs support **30th Celebration (`30C`)**, including numbered printings `001–158`, and **Delta Reign (`DLR`)**. In the three localized catalogs with partial support, Basic Energy from `SVE` and `MEE` lists is matched by type. Additional localized sets are tracked in [issue #2](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues/2).
 
-1. Open `chrome://extensions`.
-2. Enable **Developer mode** in the top-right corner.
-3. Open **Details** for Tampermonkey.
-4. Enable **Allow user scripts**.
+In Japan, the importer checks the Japanese name, set code, and collector number against the official catalog. Basic Energy can use the type letter from the Limitless export. When multiple official entries share the same name, set, and number, the first catalog match is used. [Example City League deck](https://limitlesstcg.com/decks/list/jp/80593?lang=jp)
 
-If the importer bar does not appear, verify this setting first and then reload the Pokémon deck-builder page.
+## Troubleshooting
 
-### 3. Install this userscript
+- **The Import deck button is missing.** Confirm that the script is enabled in Tampermonkey, check Chrome’s **Allow user scripts** setting, then reload a regional builder from the table above.
+- **The importer reports an unsupported set or an unmapped card.** Check the indicated line and your regional catalog. If the import fails, your current deck stays intact.
+- **You want to edit an imported deck.** In Japan, use the native editor. On the Asia sites, click an imported card to change its quantity. To add or replace cards on the Asia sites, edit the pasted list and import again so the deck code reflects the cards displayed in the editor.
+- **You found a missing or incorrect printing.** Include the region, browser, userscript version, and pasted list or failing lines when you [open an issue](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues/new).
 
-1. Open the [userscript installation link](https://raw.githubusercontent.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/main/limitless-to-trainers.user.js).
-2. Tampermonkey should open an installation screen.
-3. Select **Install**.
-4. Open or reload the Deck Construction Tool for your Pokémon Asia region.
-
-You should now see a **Limitless importer** bar above the official builder.
-
-## Usage
-
-1. On Limitless, use **Share → Copy as Text**, or copy a compatible PTCGL-style deck list.
-2. Open the official Pokémon TCG Asia Deck Construction Tool.
-3. Select **Import deck**.
-4. Paste the list and select **Resolve and import**.
-5. Review every resolved card image and any warnings.
-6. Use the official **Check Format** and **Issue Deck Code** buttons.
-
-Example input:
-
-```text
-Pokémon: 3
-2 Fezandipiti ex ASC 142
-1 Moltres PFL 14
-
-Trainer: 2
-2 Ultra Ball ASC 213
-
-Energy: 2
-2 Prism Energy ASC 216
-```
-
-## Features
-
-- Imports a complete Limitless/PTCGL text list instead of selecting cards one by one.
-- Matches cards by set code and collector number against the official regional catalog.
-- Supports quantities and merges duplicate printings.
-- Restores Enter-to-search in the official card search field.
-- Keeps the official **Check Format** and **Issue Deck Code** workflow.
-- Uses only same-origin requests to `asia.pokemon-card.com`; no tracking or third-party API.
-
-### 30th Celebration and Delta Reign
-
-Both expansions are supported in the four English regional catalogs.
-
-| Expansion | Limitless code | Official catalog code |
-| --- | --- | --- |
-| 30th Celebration | `30C` | `30th` |
-| Delta Reign | `DLR` | `ME06` |
-
-The deck builder accepts `30th` even when its product filter is hidden. The importer uses the official card IDs for the numbered `30C` printings `001–158`, so entries like `Greninja ex 30C 021` and `Greninja ex 30C 148` select their respective printings.
-
-### Localized imports
-
-Version 1.2.0 maps 80 English `30C` printings to the corresponding cards in Indonesia (`MA6`), Taiwan (`M6a`), and Hong Kong Chinese (`M6a`). For example, `Greninja ex 30C 021` maps to collector number `021` in Indonesia and `015` in Taiwan and Hong Kong. The importer also accepts basic Energy from `SVE` and `MEE` deck-list entries and selects the local Energy by type.
-
-If any line has an unmapped printing or an unsupported set code, the importer reports the line and leaves the current deck intact. Additional localized expansion mappings are tracked in [issue #2](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues/2).
-
-## Region test status
-
-The automated checks resolve a complete 60-card fixture and representative `30C` printings against the official catalogs. A separate live check resolved `Heracross DLR 001` in all four English regions. The GitHub Actions workflow checks Malaysia and the Philippines. [Live region workflow](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/actions/workflows/live-region-tests.yml)
-
-| Region | URL code | Catalog mode | Last tested | Result |
-| --- | --- | --- | --- | --- |
-| Singapore | `sg` | International English | 11 December 2026 | ✅ Automated live resolution. Manual 60-card browser import on 4 September 2026. |
-| Malaysia | `my` | International English | 11 December 2026 | ✅ Automated live resolution |
-| Philippines | `ph` | International English | 11 December 2026 | ✅ Automated live resolution |
-| Hong Kong (English) | `hk-en` | International English | 11 December 2026 | ✅ Automated live resolution. Quick manual import test on 4 September 2026. |
-| Hong Kong | `hk` | Traditional Chinese | 11 December 2026 | Partial import for mapped `30C` printings and basic Energy |
-| Taiwan | `tw` | Traditional Chinese | 11 December 2026 | Partial import for mapped `30C` printings and basic Energy |
-| Thailand | `th` | Thai | 11 December 2026 | Import unavailable. Dismiss the compatibility notice to continue to the official builder. [#1](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/issues/1) |
-| Indonesia | `id` | Indonesian | 11 December 2026 | Partial import for mapped `30C` printings and basic Energy |
-
-In Indonesia, Taiwan, and Hong Kong Chinese, the automated live checks resolve both Greninja ex printings, Snorlax, and basic Water Energy. The Thailand compatibility notice was checked in Chromium against the official page HTML.
-
-When you test another region, please open an issue or pull request with the region, date, browser, userscript-manager version, pasted deck list, and result.
-
-## Important behavior
-
-The official editor stores private JavaScript counters that an external userscript cannot safely update. After an import, native drag-and-drop/card-result additions are blocked to avoid a mismatch between the displayed deck and the issued deck code. Edit the pasted list and import again to replace cards; click an imported card to change only its quantity.
+The userscript has no tracking. Card lookups go to the official site you are using.
 
 ## Development
 
-The project has no runtime dependencies. Node.js 18 or newer is enough to run the checks:
+Run `npm test` and `npm run check` with Node.js 18 or newer. With Node.js 22 or newer, run `node test/live-regions.js sg my ph hk-en id tw hk jp` to check the English fixture, representative local printings, and the Japanese 60-card fixture against the live catalogs.
 
-```bash
-npm test
-npm run check
-```
+When adding a set alias, use the official product code and add a test. For a localized printing, verify its official card ID because collector numbers can differ by region. The English catalog maps `30C` to `30th` and `DLR` to `ME06`. The localized 30th Celebration products are `MA6` in Indonesia and `M6a` in Taiwan and Hong Kong (Chinese).
 
-The unit suite includes the complete 60-card deck used for the first Singapore test and checks regional product and printing mappings. The live checks use Node.js 22 or newer. Run `node test/live-regions.js sg my ph hk-en id tw hk` to verify the English fixture and the representative localized imports. The site's **Check Format** feature requires a separate browser test because it depends on the editor state.
+<details>
+<summary>Regional verification</summary>
 
-Contributions are welcome. When adding a set alias, map the Limitless code to the exact product value used by the official English Asia builder and include a test.
+- On 13 December 2026, a Japanese City League export imported all 60 cards in Chromium, including both M7 entries. The official editor passed the basic deck rules check.
+- The live GitHub Actions workflow covers Malaysia, the Philippines, and Japan. [Workflow](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/actions/workflows/live-region-tests.yml)
+- On 11 December 2026, the four English catalogs resolved the 60-card fixture, representative `30C` printings, and `Heracross DLR 001`.
+- On 11 December 2026, Indonesia, Taiwan, and Hong Kong (Chinese) resolved a 60-card fixture with both Greninja ex printings, Snorlax, and Water Energy. Chromium also verified that the Thailand notice could be dismissed to access the native editor.
+- On 4 September 2026, a manual browser test imported 60 cards in Singapore. A separate quick manual import passed in Hong Kong (English).
 
-## Disclaimer
+</details>
 
-This is an unofficial community project. It is not affiliated with, endorsed, sponsored, or specifically approved by The Pokémon Company, Pokémon, Nintendo, Creatures, or GAME FREAK. Pokémon names and imagery belong to their respective owners.
+## About
 
-## License
+This is an unofficial community project. Pokémon names and imagery belong to their respective owners. The project is released under the [MIT License](LICENSE).
 
-[MIT](LICENSE)
+If it saves you time, you can [star the repository](https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant) or [support development via PayPal](https://www.paypal.me/DGallit).

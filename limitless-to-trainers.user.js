@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Pokémon TCG Asia Deck Builder Assistant
 // @namespace    https://github.com/dgallitelli
-// @version      1.2.0
-// @description  Import English Limitless/PTCGL text deck lists into supported Pokémon TCG Asia deck builders.
+// @version      1.3.0
+// @description  Import Limitless deck lists into official Pokémon TCG Asia and Japan deck builders.
 // @author       Davide Gallitelli
 // @license      MIT
 // @homepageURL  https://github.com/dgallitelli/asia-pokemon-card-deck-builder-assistant
@@ -11,6 +11,7 @@
 // @updateURL    https://raw.githubusercontent.com/dgallitelli/asia-pokemon-card-deck-builder-assistant/main/limitless-to-trainers.user.js
 // @match        https://asia.pokemon-card.com/*/deck-build/
 // @match        https://asia.pokemon-card.com/*/deck-build/?*
+// @match        https://www.pokemon-card.com/deck/deck.html*
 // @run-at       document-idle
 // @grant        none
 // ==/UserScript==
@@ -19,7 +20,8 @@
   'use strict';
 
   const testMode = typeof module !== 'undefined' && Boolean(module.exports);
-  if (!testMode && !document.getElementById('deckCreatePage')) return;
+  const japaneseBuilder = !testMode && location.hostname === 'www.pokemon-card.com';
+  if (!testMode && !document.getElementById(japaneseBuilder ? 'inputArea' : 'deckCreatePage')) return;
 
   /*
    * Limitless set code -> Trainers Website product code.
@@ -146,9 +148,23 @@
     ['DLR', /\bdelta reign\b/]
   ]);
   const BASIC_ENERGY_SET_CODES = new Set(['SVE', 'MEE']);
+  const JAPANESE_BASIC_ENERGY_NAMES = {
+    G: '基本草エネルギー', R: '基本炎エネルギー', W: '基本水エネルギー',
+    L: '基本雷エネルギー', P: '基本超エネルギー', F: '基本闘エネルギー',
+    D: '基本悪エネルギー', M: '基本鋼エネルギー', Y: '基本フェアリーエネルギー'
+  };
+  const JAPANESE_CARD_FIELDS = [
+    'deck_pke', 'deck_gds', 'deck_tool', 'deck_tech', 'deck_sup', 'deck_sta', 'deck_ene'
+  ];
+  const JAPANESE_TRAINER_FIELDS = {
+    20: 'deck_sup', 21: 'deck_sup', 43: 'deck_sup',
+    29: 'deck_sta', 44: 'deck_sta', 78: 'deck_sta',
+    27: 'deck_tool', 28: 'deck_tool', 41: 'deck_tool', 49: 'deck_tool',
+    23: 'deck_tech'
+  };
   const REGION_NAMES = Object.freeze({
     sg: 'Singapore', my: 'Malaysia', ph: 'Philippines', 'hk-en': 'Hong Kong (English)',
-    hk: 'Hong Kong', tw: 'Taiwan', th: 'Thailand', id: 'Indonesia'
+    hk: 'Hong Kong', tw: 'Taiwan', th: 'Thailand', id: 'Indonesia', jp: 'Japan'
   });
 
   const catalogCache = new Map();
@@ -210,11 +226,12 @@
 
   function getLocale() {
     if (typeof location === 'undefined') return 'sg';
+    if (location.hostname === 'www.pokemon-card.com') return 'jp';
     return location.pathname.split('/')[1] || 'sg';
   }
 
   function isSupportedLocale(locale = getLocale()) {
-    return INTERNATIONAL_ENGLISH_LOCALES.has(locale) || LOCALIZED_CELEBRATION_PRODUCTS.has(locale);
+    return locale === 'jp' || INTERNATIONAL_ENGLISH_LOCALES.has(locale) || LOCALIZED_CELEBRATION_PRODUCTS.has(locale);
   }
 
   function unsupportedRegionMessage(locale = getLocale()) {
@@ -251,6 +268,7 @@
 
   function resolveProductCode(setCode, locale = getLocale()) {
     const code = setCode.toUpperCase();
+    if (locale === 'jp') return code;
     const localizedProduct = LOCALIZED_CELEBRATION_PRODUCTS.get(locale);
     if (localizedProduct) {
       return code === '30C' || BASIC_ENERGY_SET_CODES.has(code) ? localizedProduct : null;
@@ -273,6 +291,7 @@
   function regionMessage() {
     const locale = getLocale();
     const region = REGION_NAMES[locale] || locale.toUpperCase();
+    if (locale === 'jp') return 'Detected region: Japan.';
     if (INTERNATIONAL_ENGLISH_LOCALES.has(locale)) {
       return `Detected region: ${region}. International Limitless set codes are supported.`;
     }
@@ -280,13 +299,19 @@
   }
 
   function modalHtml() {
+    const copyHint = japaneseBuilder
+      ? 'Select <strong>Japanese</strong> on the Limitless deck page and use <strong>Copy to Clipboard</strong>.'
+      : 'Paste the list copied with <strong>Share → Copy as Text</strong>.';
+    const example = japaneseBuilder
+      ? '2 メガルカリオZex M7 57&#10;1 ファイトアリーナ M7 78'
+      : 'Pokémon: 16&#10;3 Eevee ex PRE 75&#10;2 Dunsparce JTG 120&#10;&#10;Trainer: 15&#10;3 Crispin SCR 133&#10;...';
     return `
     <div id="ltt-overlay" role="dialog" aria-modal="true" aria-labelledby="ltt-title">
       <div id="ltt-modal">
         <h2 id="ltt-title">Import from Limitless</h2>
-        <p>Paste the list copied with <strong>Share → Copy as Text</strong>. Cards are matched by set and collector number against the official regional catalog.</p>
+        <p>${copyHint} Cards are matched by set and collector number against the official regional catalog.</p>
         <p><strong>${regionMessage()}</strong></p>
-        <textarea id="ltt-input" spellcheck="false" placeholder="Pokémon: 16&#10;3 Eevee ex PRE 75&#10;2 Dunsparce JTG 120&#10;&#10;Trainer: 15&#10;3 Crispin SCR 133&#10;..."></textarea>
+        <textarea id="ltt-input" spellcheck="false" placeholder="${example}"></textarea>
         <div id="ltt-actions">
           <button type="button" id="ltt-import">Resolve and import</button>
           <button type="button" id="ltt-close" class="ltt-secondary">Close</button>
@@ -341,16 +366,16 @@
       <span>Paste a complete deck list instead of adding cards one by one.</span>
       <span class="ltt-spacer"></span>
       <button type="button" id="ltt-open">Import deck</button>
-      <button type="button" id="ltt-clear" class="ltt-secondary">Clear imported deck</button>
+      ${japaneseBuilder ? '' : '<button type="button" id="ltt-clear" class="ltt-secondary">Clear imported deck</button>'}
     `;
 
-    const main = document.querySelector('main.content') || document.querySelector('main');
-    main.prepend(launcher);
+    if (japaneseBuilder) document.getElementById('inputArea').before(launcher);
+    else (document.querySelector('main.content') || document.querySelector('main')).prepend(launcher);
     document.body.insertAdjacentHTML('beforeend', modalHtml());
 
     document.getElementById('ltt-open').addEventListener('click', openModal);
     document.getElementById('ltt-close').addEventListener('click', closeModal);
-    document.getElementById('ltt-clear').addEventListener('click', clearImportedDeck);
+    document.getElementById('ltt-clear')?.addEventListener('click', clearImportedDeck);
     document.getElementById('ltt-import').addEventListener('click', importDeck);
     document.getElementById('ltt-overlay').addEventListener('click', (event) => {
       if (event.target.id === 'ltt-overlay') closeModal();
@@ -358,6 +383,8 @@
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && isModalOpen()) closeModal();
     });
+
+    if (japaneseBuilder) return;
 
     // The official page deliberately disables Enter in the search field.
     // A capture listener runs before that handler and restores normal behavior.
@@ -446,7 +473,7 @@
       const line = originalLine.trim();
       if (!line || ignoredPatterns.some((pattern) => pattern.test(line))) return;
 
-      const match = line.match(/^(\d+)\s+(.+?)\s+([A-Za-z0-9.\-]+)\s+([A-Za-z]*\d+[A-Za-z]*)$/);
+      const match = line.match(/^(\d+)\s+(.+?)\s+([A-Za-z0-9.\-]+)\s+([A-Za-z]*\d+[A-Za-z]*|[A-Za-z])$/);
       if (!match) {
         errors.push(`Line ${index + 1}: cannot parse “${line}”`);
         return;
@@ -456,6 +483,11 @@
       const name = match[2].trim();
       const setCode = match[3].toUpperCase();
       const collector = match[4].toUpperCase();
+      if (/^[A-Z]$/.test(collector) &&
+          (locale !== 'jp' || JAPANESE_BASIC_ENERGY_NAMES[collector] !== name)) {
+        errors.push(`Line ${index + 1}: cannot parse “${line}”`);
+        return;
+      }
       const productCode = resolveProductCode(setCode, locale);
 
       if (!Number.isInteger(count) || count < 1 || count > 60) {
@@ -543,6 +575,68 @@
   function collectorNumber(value) {
     const match = String(value).match(/(\d+)/);
     return match ? Number(match[1]) : NaN;
+  }
+
+  async function fetchJapaneseCatalog(path, parameters) {
+    const response = await fetch(`/deck/${path}?${new URLSearchParams(parameters)}`, { credentials: 'same-origin' });
+    if (!response.ok) throw new Error(`Japanese catalog request failed (HTTP ${response.status}).`);
+    return response.json();
+  }
+
+  function normalizeJapaneseCollector(value) {
+    return String(value).split('/')[0].trim().toUpperCase().replace(/^([A-Z]*)0+(?=\d)/, '$1');
+  }
+
+  async function resolveJapanesePrinting(entry, request) {
+    const expectedName = normalizeName(entry.name);
+    const expectedNumber = normalizeJapaneseCollector(entry.collector);
+    const energyName = JAPANESE_BASIC_ENERGY_NAMES[entry.collector];
+    let pages = 1;
+    for (let page = 1; page <= pages; page++) {
+      const results = await request('deckCardSearch.php', {
+        keyword: entry.name, regulation_deck_itm: 'all', sm_and_keyword: 'true', page
+      });
+      if (Number(results.result) !== 1 || !Array.isArray(results.cardList)) {
+        throw new Error('The Japanese catalog could not complete the card search.');
+      }
+      pages = Number(results.maxPage) || 1;
+
+      for (const candidate of results.cardList) {
+        const name = candidate.cardNameAltText ?? candidate.cardNameViewText ?? '';
+        const code = candidate.cardThumbFile?.split('/').at(-2)?.toUpperCase();
+        if (code !== entry.productCode || normalizeName(name) !== expectedName) continue;
+
+        const card = await request('deckThumbsImage.php', { cardID: candidate.cardID });
+        if (Number(card.result) !== 1 || String(card.cardID) !== String(candidate.cardID)) {
+          throw new Error('The Japanese catalog could not load a card.');
+        }
+        const officialName = normalizeName(card.cardName ?? '').replace(/\s*\(ace spec\)$/, '');
+        const matchesNumber = energyName
+          ? entry.name === energyName && String(card.cardCategory) === '3'
+          : normalizeJapaneseCollector(card.collectionCode) === expectedNumber;
+        if (card.blockCode?.toUpperCase() === entry.productCode && officialName === expectedName && matchesNumber) {
+          return { ...entry, id: String(card.cardID), native: card };
+        }
+      }
+    }
+    throw new Error(`Line ${entry.line}: no verified Japanese printing for ${entry.name} ${entry.setCode} ${entry.collector}.`);
+  }
+
+  async function resolveJapaneseDeck(entries, fetchCatalogData = fetchJapaneseCatalog) {
+    const requests = new Map();
+    function request(path, parameters) {
+      const key = `${path}?${new URLSearchParams(parameters)}`;
+      if (!requests.has(key)) requests.set(key, fetchCatalogData(path, parameters));
+      return requests.get(key);
+    }
+
+    const cards = [];
+    // Limit parallel searches. Each line can also require multiple card-detail requests.
+    for (let offset = 0; offset < entries.length; offset += 4) {
+      const batch = await Promise.all(entries.slice(offset, offset + 4).map((entry) => resolveJapanesePrinting(entry, request)));
+      cards.push(...batch);
+    }
+    return { cards: mergePrintings(cards), warnings: [] };
   }
 
   function resolveCelebrationCard(entry, catalog) {
@@ -656,15 +750,80 @@
       warnings.push(...result.warnings);
       return { ...entry, ...result.card };
     });
+    return { cards: mergePrintings(resolved), warnings };
+  }
 
-    // Merge duplicate lines that point to the same official card printing.
+  function mergePrintings(cards) {
     const merged = new Map();
-    resolved.forEach((entry) => {
+    cards.forEach((entry) => {
       if (merged.has(entry.id)) merged.get(entry.id).count += entry.count;
       else merged.set(entry.id, { ...entry });
     });
+    return [...merged.values()];
+  }
 
-    return { cards: [...merged.values()], warnings };
+  function readJapaneseDeck() {
+    const editor = window.PCGDECK;
+    const fields = [...JAPANESE_CARD_FIELDS, 'deck_ajs', 'saveDeckID'].map((id) => document.getElementById(id));
+    if (typeof editor?.cardTableViewCall !== 'function' || typeof editor.setCookieCall !== 'function' ||
+        fields.some((field) => !field)) {
+      throw new Error('The Japanese deck editor is unavailable. Reload the page and try again.');
+    }
+    return { editor, fields, values: fields.map((field) => field.value) };
+  }
+
+  function japaneseDeckField(card) {
+    switch (String(card.cardCategory)) {
+      case '1': return 'deck_pke';
+      case '2': return JAPANESE_TRAINER_FIELDS[card.cardSubCategory] ?? 'deck_gds';
+      case '3': return 'deck_ene';
+      default: throw new Error(`The Japanese editor does not recognize the category for ${card.cardName}.`);
+    }
+  }
+
+  function renderJapaneseDeck(cards, { editor, fields, values }) {
+    if (fields.some((field, index) => field.value !== values[index])) {
+      throw new Error('The deck changed while the cards were being resolved. Start the import again.');
+    }
+
+    const groups = new Map(JAPANESE_CARD_FIELDS.map((id) => [id, []]));
+    const names = Object.assign([], editor.searchItemName);
+    const displayNames = Object.assign([], editor.searchItemNameAlt);
+    const images = Object.assign([], editor.searchItemCardPict);
+    for (const { id, count, native } of cards) {
+      const field = japaneseDeckField(native);
+      groups.get(field).push(`${id}_${count}_1`);
+      names[id] = field === 'deck_pke' && native.collectionCode
+        ? `${native.cardNameReplace}(${native.blockCode} ${native.collectionCode})`
+        : native.cardNameReplace;
+      displayNames[id] = native.cardName;
+      images[id] = native.thumbsPath;
+    }
+
+    // The Japanese editor renders and persists its hidden form fields itself.
+    // Feed the same data as its native card picker, then redraw once.
+    const previous = {
+      searchItemName: editor.searchItemName,
+      searchItemNameAlt: editor.searchItemNameAlt,
+      searchItemCardPict: editor.searchItemCardPict,
+      appendTargetID: editor.appendTargetID,
+      errListBlue: editor.errListBlue,
+      errListRed: editor.errListRed
+    };
+    try {
+      Object.assign(editor, {
+        searchItemName: names, searchItemNameAlt: displayNames, searchItemCardPict: images,
+        appendTargetID: '', errListBlue: [], errListRed: []
+      });
+      fields.forEach((field) => { field.value = groups.get(field.id)?.join('-') ?? ''; });
+      editor.cardTableViewCall(1);
+    } catch (error) {
+      Object.assign(editor, previous);
+      fields.forEach((field, index) => { field.value = values[index]; });
+      fields.forEach((field) => editor.setCookieCall(field.id));
+      editor.cardTableViewCall(0);
+      throw error;
+    }
   }
 
   function getCurrentDeckCount() {
@@ -766,18 +925,29 @@
       return;
     }
 
-    const currentCount = getCurrentDeckCount();
-    if (currentCount && !window.confirm(`Replace the current ${currentCount}-card deck?`)) return;
-
     setBusy(true);
     try {
-      const result = await resolveDeck(parsed.cards);
-      renderDeck(result.cards);
+      const japaneseDeck = japaneseBuilder ? readJapaneseDeck() : null;
+      const currentCount = japaneseDeck
+        ? japaneseDeck.values.slice(0, JAPANESE_CARD_FIELDS.length).flatMap((value) => value.split('-'))
+          .reduce((sum, value) => sum + (Number(value.split('_')[1]) || 0), 0)
+        : getCurrentDeckCount();
+      const hasAdjustments = japaneseDeck?.values[JAPANESE_CARD_FIELDS.length];
+      if ((currentCount || hasAdjustments) && !window.confirm(`Replace the current ${currentCount}-card deck?`)) return;
+
+      if (japaneseDeck) setStatus('info', 'Searching the official Japanese catalog…');
+      const result = japaneseDeck ? await resolveJapaneseDeck(parsed.cards) : await resolveDeck(parsed.cards);
+      if (japaneseDeck) renderJapaneseDeck(result.cards, japaneseDeck);
+      else renderDeck(result.cards);
       const summary = [
         `Imported ${total}/60 cards across ${result.cards.length} distinct printings.`,
-        'Review the card images, then use “Check Format” and “Issue Deck Code”.',
-        'To change cards, edit the pasted list and import again; click an imported card to change only its quantity.'
+        japaneseDeck
+          ? 'Review the cards in the native editor. Use レギュレーションチェック to check the deck before registering it.'
+          : 'Review the card images, then use “Check Format” and “Issue Deck Code”.'
       ];
+      if (!japaneseDeck) {
+        summary.push('To change cards, edit the pasted list and import again; click an imported card to change only its quantity.');
+      }
       if (total !== 60) summary.push(`Warning: the list has ${total} cards, not 60.`);
       if (result.warnings.length) summary.push('', 'Warnings:', ...result.warnings.map((warning) => `• ${warning}`));
       setStatus(result.warnings.length || total !== 60 ? 'info' : 'ok', summary.join('\n'));
@@ -801,7 +971,8 @@
       normalizeBasicEnergyName,
       parseDeckList,
       collectorNumber,
-      resolveCard
+      resolveCard,
+      resolveJapaneseDeck
     };
     return;
   }
